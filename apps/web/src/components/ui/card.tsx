@@ -10,55 +10,72 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return <div className={cn('overflow-hidden rounded-lg border border-border-default bg-bg-surface', className)} {...props} />;
 }
 
+/*
+ * The three public cards below are not boxes. Each is one link: a hairline rule or an image
+ * sets the edge, the type does the rest. One link per card instead of the two the boxed
+ * version had (image and title), so the keyboard walks the grid in as many stops as there
+ * are cards.
+ */
+
 // ── Type=Service ─────────────────────────────────────────────────────────────
 export function ServiceCard({ title, description, href, cta, icon, className }: { title: string; description: string; href: string; cta: string; icon?: React.ReactNode; className?: string }) {
   return (
-    <Card className={cn('flex flex-col items-start gap-4 p-8', className)}>
-      <span className="size-14 shrink-0">{icon ?? <ScalesIcon />}</span>
-      <h3 className="text-h4">{title}</h3>
+    <Link
+      href={href}
+      className={cn(
+        'focus-ring group flex flex-col gap-4 border-t border-border-strong pb-8 pt-7 transition-colors hover:border-accent-default',
+        className,
+      )}
+    >
+      <span className="size-10 shrink-0 text-text-brand">{icon ?? <ScalesIcon />}</span>
+      <h3 className="text-display-xs text-text-primary transition-colors group-hover:text-text-brand">{title}</h3>
       <p className="text-body text-text-secondary">{description}</p>
-      <Link href={href} className="focus-ring mt-auto inline-flex h-11 items-center gap-2 rounded-sm text-body-medium text-text-accent hover:underline">
+      <span className="micro-link mt-auto text-text-accent">
         {cta}
         <ArrowRightIcon size={12} />
-      </Link>
-    </Card>
+      </span>
+    </Link>
   );
 }
 
 // ── Type=News ────────────────────────────────────────────────────────────────
 export function NewsCard({ overline, title, excerpt, meta, href, imageUrl, className }: { overline: string; title: string; excerpt: string; meta: string; href: string; imageUrl?: string | null; className?: string }) {
   return (
-    <Card className={cn('flex flex-col', className)}>
-      <Link href={href} className="focus-ring block" aria-label={title} tabIndex={-1}>
-        <ImagePlaceholder src={imageUrl} className="h-[207px]" markSize={64} />
-      </Link>
-      <div className="flex flex-1 flex-col gap-3 p-6">
-        <p className="text-overline text-text-accent">{overline}</p>
-        <h3 className="text-h4">
-          <Link href={href} className="focus-ring rounded-sm hover:text-text-brand">{title}</Link>
-        </h3>
-        <p className="text-body-sm text-text-secondary line-clamp-3">{excerpt}</p>
-        <p className="mt-auto pt-1 text-caption text-text-muted">{meta}</p>
+    <Link href={href} className={cn('focus-ring group flex flex-col', className)}>
+      <div className="overflow-hidden">
+        <ImagePlaceholder
+          src={imageUrl}
+          className="aspect-[3/2] transition-transform duration-500 group-hover:scale-[1.03]"
+          markSize={64}
+        />
       </div>
-    </Card>
+      <div className="flex flex-1 flex-col gap-3 pt-6">
+        <p className="eyebrow text-text-accent">{overline}</p>
+        <h3 className="text-display-xs text-text-primary transition-colors group-hover:text-text-brand">{title}</h3>
+        <p className="text-body-sm text-text-secondary line-clamp-3">{excerpt}</p>
+        <p className="mt-auto pt-2 text-caption text-text-muted">{meta}</p>
+      </div>
+    </Link>
   );
 }
 
 // ── Type=Lawyer ──────────────────────────────────────────────────────────────
 export function LawyerCard({ name, title, experience, href, imageUrl, className }: { name: string; title: string; experience: string; href: string; imageUrl?: string | null; className?: string }) {
   return (
-    <Card className={cn('flex flex-col', className)}>
-      <Link href={href} className="focus-ring block" aria-label={name} tabIndex={-1}>
-        <ImagePlaceholder src={imageUrl} className="h-[340px]" markSize={60} />
-      </Link>
-      <div className="flex flex-col gap-1.5 px-6 pb-6 pt-5">
-        <h3 className="text-h4">
-          <Link href={href} className="focus-ring rounded-sm hover:text-text-brand">{name}</Link>
-        </h3>
+    <Link href={href} className={cn('focus-ring group flex flex-col', className)}>
+      <div className="overflow-hidden">
+        <ImagePlaceholder
+          src={imageUrl}
+          className="aspect-[4/5] transition-transform duration-500 group-hover:scale-[1.03]"
+          markSize={60}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5 pt-5">
+        <h3 className="text-display-xs text-text-primary transition-colors group-hover:text-text-brand">{name}</h3>
         <p className="text-body-sm text-text-secondary">{title}</p>
         <p className="text-caption text-text-accent">{experience}</p>
       </div>
-    </Card>
+    </Link>
   );
 }
 

@@ -22,32 +22,38 @@ export function NavHeader() {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border-default bg-bg-surface">
+    <header className="sticky top-0 z-40 border-b border-border-subtle bg-bg-surface/95 backdrop-blur-sm">
       {/* Desktop — 1440 frame: 88px (Figma uses a 1200 content column; the row is allowed to run
           wider so the seven links, the language switcher and both actions fit without shrinking).
           Mongolian has the longest labels — 650px of text — so the row is sized from them: a 1400px
           row leaves 24px between links and ~44px around the group, a 1320px row only 12px and ~20px.
           Below 1280 the compact header with the drawer menu takes over. */}
-      <div className="mx-auto hidden h-[88px] max-w-[1320px] items-center justify-between gap-4 px-6 xl:flex min-[1360px]:max-w-[1400px]">
+      <div className="mx-auto hidden h-[76px] max-w-[1320px] items-center justify-between gap-4 px-6 xl:flex min-[1360px]:max-w-[1400px]">
         <span className="shrink-0"><Logo /></span>
+        {/* Links are 14px here, not 16px: the row was measured at 16px and the seven Mongolian
+            labels only just fit, so the editorial pass may make them narrower, never wider. */}
         <nav aria-label={t('menu')} className="flex items-center gap-3 min-[1360px]:gap-6">
           {PUBLIC_NAV.map((item) => (
             <Link
               key={item}
               href={`/${item}`}
               aria-current={isActive(`/${item}`) ? 'page' : undefined}
-              className={cn('focus-ring inline-flex h-11 items-center whitespace-nowrap rounded-sm text-body transition-colors hover:text-text-brand', isActive(`/${item}`) ? 'text-text-brand' : 'text-text-secondary')}
+              className={cn(
+                'focus-ring relative inline-flex h-[76px] items-center whitespace-nowrap text-body-sm transition-colors hover:text-text-brand',
+                'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-accent-default after:transition-transform after:duration-200 after:content-[""]',
+                isActive(`/${item}`) ? 'text-text-brand after:scale-x-100' : 'text-text-secondary after:scale-x-0 hover:after:scale-x-100',
+              )}
             >
               {t(item)}
             </Link>
           ))}
         </nav>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-3">
           <LanguageSwitcher />
-          <Link href="/portal" className="focus-ring inline-flex h-11 items-center whitespace-nowrap rounded-md px-3 text-body-medium text-text-brand hover:bg-bg-brand-soft">
+          <Link href="/portal" className="focus-ring inline-flex h-11 items-center whitespace-nowrap px-1 text-body-sm text-text-brand hover:text-text-accent">
             {t('portal')}
           </Link>
-          <Button asChild size="md">
+          <Button asChild size="md" className="rounded-none px-6 text-[14px]">
             <Link href="/contact">{t('cta')}</Link>
           </Button>
         </div>

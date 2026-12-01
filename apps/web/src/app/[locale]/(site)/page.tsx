@@ -1,9 +1,17 @@
-// Figma: 01 Public Site / Public / 01 Home / Desktop (15:19) + Mobile (24:1007)
+/*
+ * Home — editorial layout.
+ *
+ * The page is built from full-width bands rather than a 1200px column of bordered cards:
+ * a gutter (`shell`), a vertical rhythm (`band`), one very large serif heading per band,
+ * a gold two-bar label above it and small uppercase links instead of a row of buttons.
+ * Every string still comes from the same message keys the boxed version used.
+ */
 import { getImageProps } from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { LawyerCard, NewsCard, ServiceCard } from '@/components/ui/card';
 import { OriginalLanguageNote, TestimonialCard } from '@/components/ui/testimonial-card';
+import { ArrowRightIcon } from '@/components/icons';
 import { SERVICES } from '@/content/services';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -23,9 +31,6 @@ async function load<T>(path: string): Promise<T | null> {
   }
 }
 
-// Section paddings: Figma desktop px-120/py-96 inside a 1440 frame (=1200 content), mobile px-20/py-56.
-const SECTION = 'mx-auto w-full max-w-[1200px] px-5 py-14 md:px-6 md:py-24';
-
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -36,7 +41,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     getTranslations('enums.postCategory'),
     getTranslations('reviews'),
   ]);
-  // Advantages band — "Stats" (16:92 desktop / 24:1085 mobile). How we work, not numbers we cannot back up.
+  // Advantages band — how we work, not numbers we cannot back up.
   const advantages = t.raw('advantages') as { value: string; label: string; note: string }[];
   const [lawyers, posts, firm, testimonials] = await Promise.all([
     load<LawyerProfile[]>('/lawyers'),
@@ -47,68 +52,74 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
-      {/* Hero (15:45 / 24:1018) */}
-      <section className="bg-bg-surface">
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-5 py-10 md:px-6 md:py-24 xl:flex-row xl:items-center xl:gap-20">
-          <div className="flex flex-col gap-5 xl:w-[560px] xl:shrink-0 xl:gap-6">
-            <p className="text-overline text-text-accent">
+      {/* ── Hero ─────────────────────────────────────────────────────────
+          Two columns from xl up: the text keeps the page gutter, the portrait runs to the
+          right edge of the 1560px frame with no padding of its own. Below xl they stack. */}
+      <section className="border-b border-border-subtle bg-bg-surface">
+        <div className="mx-auto grid w-full max-w-[1560px] items-center xl:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
+          <div className="flex flex-col gap-6 px-5 pb-12 pt-10 md:px-10 md:pb-16 md:pt-16 xl:py-24 xl:pl-16 xl:pr-20">
+            <p className="eyebrow text-text-accent">
               <span className="md:hidden">{t('hero.overlineShort')}</span>
               <span className="hidden md:inline">{t('hero.overline')}</span>
             </p>
-            <h1 className="font-serif text-[32px] font-bold leading-10 tracking-[-0.5px] text-text-brand md:text-h1">
-              {t('hero.title')}
-            </h1>
-            <p className="text-body text-text-secondary md:max-w-[520px] md:text-body-lg">
+            <h1 className="text-display max-w-[15ch] text-text-brand">{t('hero.title')}</h1>
+            <p className="text-lede max-w-[52ch] text-text-secondary">
               <span className="md:hidden">{t('hero.leadShort')}</span>
               <span className="hidden md:inline">{t('hero.lead')}</span>
             </p>
-            <div className="flex flex-col gap-5 md:flex-row md:flex-wrap md:gap-4 md:pt-2">
-              <Button asChild size="lg" className="w-full md:w-auto"><Link href="/contact">{t('hero.primaryCta')}</Link></Button>
-              <Button asChild variant="secondary" size="lg" className="w-full md:w-auto"><Link href="/services">{t('hero.secondaryCta')}</Link></Button>
+            <div className="mt-2 flex flex-col items-start gap-4 md:flex-row md:items-center md:gap-8">
+              <Button asChild size="lg" className="w-full rounded-none md:w-auto">
+                <Link href="/contact">{t('hero.primaryCta')}</Link>
+              </Button>
+              <Link href="/services" className="micro-link focus-ring text-text-brand hover:text-text-accent">
+                {t('hero.secondaryCta')}
+                <ArrowRightIcon size={12} />
+              </Link>
             </div>
           </div>
           <HeroPortrait alt={t('hero.imageAlt')} />
         </div>
       </section>
 
-      {/* Services (15:68 / 24:1028) */}
+      {/* ── Services ─────────────────────────────────────────────────── */}
       <section className="bg-bg-page">
-        <div className={cn(SECTION, 'flex flex-col gap-8 md:gap-12')}>
+        <div className="shell band flex flex-col gap-10 md:gap-14">
           <SectionHead overline={t('services.overline')} title={t('services.title')} description={t('services.description')} />
-          <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+          <ul className="grid gap-x-10 md:grid-cols-2 xl:grid-cols-3 xl:gap-x-16">
             {SERVICES.map((s) => (
-              <ServiceCard
-                  key={s.slug}
+              <li key={s.slug} className="flex">
+                <ServiceCard
                   title={tCatalog(`${s.slug}.title`)}
                   description={tCatalog(`${s.slug}.teaser`)}
                   href={`/services/${s.slug}`}
                   cta={tCommon('readMore')}
+                  className="w-full"
                 />
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
-      {/* Advantages (16:87 / 24:1081) */}
+      {/* ── Advantages ───────────────────────────────────────────────── */}
       <section className="bg-bg-inverse">
-        <div className={cn(SECTION, 'flex flex-col gap-8 md:gap-14')}>
+        <div className="shell band flex flex-col gap-10 md:gap-16">
           <SectionHead
             inverse
             overline={t('advantagesSection.overline')}
             title={t('advantagesSection.title')}
             description={t('advantagesSection.description')}
           />
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4 lg:gap-8">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-x-12">
             {advantages.map((a) => (
               // `min-w-0` lets the cell shrink below its longest word; without it a value like
-              // "Confidentiality" pushes the whole page sideways on a narrow phone.
-              <li key={a.label} className="flex min-w-0 flex-col gap-1 lg:gap-2 lg:border-l-2 lg:border-border-inverse lg:py-1 lg:pl-7">
-                {/* Mobile: Heading/H2 serif gold; desktop: Data/Number (Inter 40/48 bold) */}
-                {/* Smaller on phones so a long word ("Confidentiality") still fits the 2-column grid. */}
-                <p className="text-h2 hyphens-auto break-words text-accent-default max-sm:text-[clamp(18px,5.6vw,28px)] max-sm:leading-tight lg:font-sans lg:text-[40px] lg:font-bold lg:leading-12 lg:tracking-[-0.5px]">
+              // "Нууцлал" pushes the whole page sideways on a narrow phone.
+              <li key={a.label} className="flex min-w-0 flex-col gap-2 border-t border-border-inverse pt-5 lg:pt-7">
+                {/* Plain template string: twMerge reads `text-display-sm` as a colour utility and drops it. */}
+                <p className="text-display-sm hyphens-auto break-words text-accent-default max-sm:text-[clamp(20px,6vw,30px)] max-sm:leading-tight">
                   {a.value}
                 </p>
-                <p className="text-body-sm text-text-on-inverse-muted lg:text-body-medium lg:text-text-on-inverse">{a.label}</p>
+                <p className="text-body-medium text-text-on-inverse">{a.label}</p>
                 <p className="hidden text-body-sm text-text-on-inverse-muted lg:block">{a.note}</p>
               </li>
             ))}
@@ -116,19 +127,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {/* Team (16:109 / 24:1098) */}
+      {/* ── Team ─────────────────────────────────────────────────────── */}
       <section className="bg-bg-surface">
-        <div className={cn(SECTION, 'flex flex-col gap-8 md:gap-12')}>
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-8">
-            <SectionHead overline={t('team.overline')} title={t('team.title')} />
-            <Button asChild variant="secondary" size="md" className="hidden md:inline-flex"><Link href="/lawyers">{t('team.all')}</Link></Button>
-          </div>
+        <div className="shell band flex flex-col gap-10 md:gap-14">
+          <SectionHeadRow
+            head={<SectionHead overline={t('team.overline')} title={t('team.title')} />}
+            href="/lawyers"
+            label={t('team.all')}
+          />
           {!lawyers ? (
             <p className="text-body text-text-muted">{tCommon('lawyersUnavailable')}</p>
           ) : lawyers.length === 0 ? (
             <p className="text-body text-text-muted">{tCommon('lawyersComingSoon')}</p>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
+            <div className="grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-4">
               {lawyers.slice(0, 4).map((l, i) => (
                 <LawyerCard
                   key={l.id}
@@ -143,52 +155,56 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               ))}
             </div>
           )}
-          <Button asChild variant="secondary" size="md" className="w-full md:hidden"><Link href="/lawyers">{t('team.all')}</Link></Button>
+          <BandLink href="/lawyers" label={t('team.all')} className="md:hidden" />
         </div>
       </section>
 
-      {/* News (16:145 / 24:1119) */}
-      {/* Testimonials — only when the firm has published ones; no placeholder cards. */}
+      {/* ── Testimonials — only when the firm has published ones. ─────── */}
       {testimonials && testimonials.length > 0 && (
         <section className="bg-bg-surface-alt">
-          <div className={cn(SECTION, 'flex flex-col gap-8 md:gap-12')}>
-            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-8">
-              <SectionHead overline={tReviews('homeOverline')} title={tReviews('homeTitle')} />
-              <Button asChild variant="secondary" size="md" className="hidden md:inline-flex"><Link href="/reviews">{tReviews('all')}</Link></Button>
-            </div>
+          <div className="shell band flex flex-col gap-10 md:gap-14">
+            <SectionHeadRow
+              head={<SectionHead overline={tReviews('homeOverline')} title={tReviews('homeTitle')} />}
+              href="/reviews"
+              label={tReviews('all')}
+            />
             <OriginalLanguageNote locale={locale as Locale} />
-            <ul className="grid gap-4 md:grid-cols-3 md:gap-8">
+            <ul className="grid gap-6 md:grid-cols-3 md:gap-10">
               {testimonials.map((testimonial, index) => (
                 <li key={testimonial.id} className={cn('h-full', index >= 2 && 'hidden md:block')}>
                   <TestimonialCard testimonial={testimonial} locale={locale as Locale} />
                 </li>
               ))}
             </ul>
-            <Button asChild variant="secondary" size="md" className="w-full md:hidden"><Link href="/reviews">{tReviews('all')}</Link></Button>
+            <BandLink href="/reviews" label={tReviews('all')} className="md:hidden" />
           </div>
         </section>
       )}
 
+      {/* ── News ─────────────────────────────────────────────────────── */}
       <section className="bg-bg-page">
-        <div className={cn(SECTION, 'flex flex-col gap-8 md:gap-12')}>
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-8">
-            <SectionHead
-              overline={t('news.overline')}
-              title={
-                <>
-                  <span className="md:hidden">{t('news.titleShort')}</span>
-                  <span className="hidden md:inline">{t('news.title')}</span>
-                </>
-              }
-            />
-            <Button asChild variant="secondary" size="md" className="hidden md:inline-flex"><Link href="/news">{t('news.all')}</Link></Button>
-          </div>
+        <div className="shell band flex flex-col gap-10 md:gap-14">
+          <SectionHeadRow
+            head={
+              <SectionHead
+                overline={t('news.overline')}
+                title={
+                  <>
+                    <span className="md:hidden">{t('news.titleShort')}</span>
+                    <span className="hidden md:inline">{t('news.title')}</span>
+                  </>
+                }
+              />
+            }
+            href="/news"
+            label={t('news.all')}
+          />
           {!posts ? (
             <p className="text-body text-text-muted">{tCommon('postsUnavailable')}</p>
           ) : posts.items.length === 0 ? (
             <p className="text-body text-text-muted">{tCommon('postsComingSoon')}</p>
           ) : (
-            <div className="grid gap-4 md:grid-cols-3 md:gap-8">
+            <div className="grid gap-8 md:grid-cols-3 md:gap-10">
               {posts.items.map((p, i) => (
                 <NewsCard
                   key={p.id}
@@ -207,22 +223,23 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-
-      {/* CTA band (16:209 / 24:1140) */}
-      <section className="bg-bg-accent-soft">
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-5 py-12 md:flex-row md:items-center md:justify-between md:gap-8 md:px-6 md:py-[72px]">
-          <div className="flex flex-col gap-4 md:gap-3">
-            <h2 className="font-serif text-[20px] font-semibold leading-7 text-text-brand md:text-h3">
-              {t('cta.title')}
-            </h2>
-            <p className="text-body text-text-secondary md:max-w-[720px] md:text-body-lg">
+      {/* ── Closing band ─────────────────────────────────────────────── */}
+      <section className="bg-bg-inverse-strong">
+        <div className="shell flex flex-col gap-8 py-16 md:flex-row md:items-end md:justify-between md:gap-16 md:py-24">
+          <div className="flex max-w-[760px] flex-col gap-5">
+            <h2 className="text-display-sm text-text-on-inverse">{t('cta.title')}</h2>
+            <p className="text-lede text-text-on-inverse-muted">
               <span className="md:hidden">{t('cta.textShort')}</span>
               <span className="hidden md:inline">{t('cta.text')}</span>
             </p>
           </div>
-          <div className="flex shrink-0 flex-col gap-3 md:flex-row">
-            <Button asChild size="lg" className="w-full md:w-auto"><Link href="/contact">{tCommon('getAdvice')}</Link></Button>
-            <Button asChild variant="ghost" size="lg" className="hidden md:inline-flex"><a href={phoneHref(firm.phone)}>{formatPhone(firm.phone)}</a></Button>
+          <div className="flex shrink-0 flex-col items-start gap-5 md:items-end">
+            <Button asChild size="lg" className="w-full rounded-none bg-accent-default text-text-on-accent hover:bg-accent-hover md:w-auto">
+              <Link href="/contact">{tCommon('getAdvice')}</Link>
+            </Button>
+            <a href={phoneHref(firm.phone)} className="micro-link focus-ring text-text-on-inverse-muted hover:text-text-on-inverse">
+              {formatPhone(firm.phone)}
+            </a>
           </div>
         </div>
       </section>
@@ -233,7 +250,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 /**
  * The lawyer in the hero. Two crops of one photo: 4:5 beside the text from `xl` up, where the
  * layout turns two-column, and the square crop below that — 4:5 across a phone screen would push
- * the two call-to-action buttons out of the first screenful.
+ * the call to action out of the first screenful.
  *
  * `<picture>` rather than two `<Image>`s toggled with `hidden`: a display:none image is still
  * downloaded, so the phone would pay for both files. `getImageProps` keeps the optimizer (AVIF/WebP,
@@ -255,34 +272,51 @@ function HeroPortrait({ alt }: { alt: string }) {
   // the caller, so the LCP hint is passed by hand.
   const eager = { alt, priority: true, fetchPriority: 'high' } as const;
   const tall = getImageProps({ ...PORTRAIT.tall, ...eager, sizes: '520px' });
-  const { props: square } = getImageProps({ ...PORTRAIT.square, ...eager, sizes: '(min-width: 440px) 420px, 100vw' });
+  const { props: square } = getImageProps({ ...PORTRAIT.square, ...eager, sizes: '(min-width: 768px) 560px, 100vw' });
   return (
-    // The <picture> is the flex item and carries the box; `display: contents` would promote the
-    // <source> to an item of its own and the row would pay for a second 80px gap.
-    <picture className="block aspect-square w-full max-w-[420px] xl:aspect-[4/5] xl:w-[520px] xl:max-w-none xl:shrink-0">
+    // Full-bleed square on a phone; capped and centred on a tablet, where an edge-to-edge square
+    // would be 768px tall; the 4:5 crop at the right edge of the row once the layout splits in two.
+    <picture className="mx-auto block aspect-square w-full md:max-w-[560px] xl:aspect-[4/5] xl:mx-0 xl:w-[520px] xl:max-w-none">
       <source media={PORTRAIT.twoColumn} srcSet={tall.props.srcSet} sizes="520px" />
       <img
         {...square}
         // Spread already carries it; named again so jsx-a11y can see an alt on the element.
         alt={alt}
-        className="h-full w-full rounded-lg object-cover"
+        className="h-full w-full object-cover"
       />
     </picture>
   );
 }
 
-/** Section "Head": overline + H2 (+ optional Body/Large description, desktop only). */
+/** Gold two-bar label, a large serif heading and an optional lede. */
 function SectionHead({ overline, title, description, inverse }: { overline: string; title: React.ReactNode; description?: string; inverse?: boolean }) {
   return (
-    <div className="flex flex-col gap-3 md:gap-4">
-      <p className={`text-overline ${inverse ? 'text-accent-default' : 'text-text-accent'}`}>{overline}</p>
-      {/* Plain template strings: twMerge would treat `text-h2` as a colour utility and drop it. */}
-      <h2 className={`font-serif text-[26px] font-semibold leading-[34px] tracking-[-0.2px] md:text-h2 ${inverse ? 'text-text-on-inverse' : 'text-text-primary'}`}>
-        {title}
-      </h2>
+    <div className="flex max-w-[820px] flex-col gap-4 md:gap-5">
+      <p className={`eyebrow ${inverse ? 'text-accent-default' : 'text-text-accent'}`}>{overline}</p>
+      {/* Plain template strings: twMerge would treat `text-display-sm` as a colour utility and drop it. */}
+      <h2 className={`text-display-sm ${inverse ? 'text-text-on-inverse' : 'text-text-primary'}`}>{title}</h2>
       {description && (
-        <p className={`hidden max-w-[760px] text-body-lg md:block ${inverse ? 'text-text-on-inverse-muted' : 'text-text-secondary'}`}>{description}</p>
+        <p className={`text-lede ${inverse ? 'text-text-on-inverse-muted' : 'text-text-secondary'}`}>{description}</p>
       )}
     </div>
+  );
+}
+
+/** A section head with its "see all" link set against it, on one line from md up. */
+function SectionHeadRow({ head, href, label }: { head: React.ReactNode; href: string; label: string }) {
+  return (
+    <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-12">
+      {head}
+      <BandLink href={href} label={label} className="hidden shrink-0 md:inline-flex" />
+    </div>
+  );
+}
+
+function BandLink({ href, label, className }: { href: string; label: string; className?: string }) {
+  return (
+    <Link href={href} className={cn('micro-link focus-ring text-text-brand hover:text-text-accent', className)}>
+      {label}
+      <ArrowRightIcon size={12} />
+    </Link>
   );
 }

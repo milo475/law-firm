@@ -39,17 +39,17 @@ export async function Footer() {
   return (
     <footer className="bg-bg-inverse text-text-on-inverse">
       {/* Desktop */}
-      <div className="mx-auto hidden max-w-[1200px] flex-col gap-12 px-6 pb-8 pt-16 md:flex">
+      <div className="shell hidden flex-col gap-14 pb-10 pt-20 md:flex lg:pt-28">
         {/* Figma gap is 64px at 1440; narrower screens need less room (and may wrap) so the row never overflows. */}
         <div className="flex flex-wrap gap-8 lg:gap-12 xl:gap-16">
-          <div className="flex w-[340px] shrink-0 flex-col gap-4">
+          <div className="flex w-[320px] shrink-0 flex-col gap-5">
             <Logo theme="dark" variant="lockup" />
             <p className="w-[300px] text-body-sm text-text-on-inverse-muted">{t('description')}</p>
           </div>
           <FooterColumn title={t('services')} items={services} />
           <FooterColumn title={t('company')} items={company} />
           <div className="flex flex-1 flex-col gap-3.5">
-            <p className="text-body-medium">{t('contact')}</p>
+            <p className="eyebrow text-accent-default">{t('contact')}</p>
             <p className="text-body-sm text-text-on-inverse-muted">{firm.address}</p>
             <a href={phoneHref(firm.phone)} className={link}>{formatPhone(firm.phone)}</a>
             <a href={`mailto:${firm.email}`} className={link}>{firm.email}</a>
@@ -70,11 +70,11 @@ export async function Footer() {
       </div>
 
       {/* Mobile */}
-      <div className="flex flex-col gap-7 px-5 pb-7 pt-10 md:hidden">
+      <div className="flex flex-col gap-8 px-5 pb-8 pt-12 md:hidden">
         <Logo theme="dark" variant="lockup" />
         <p className="text-body-sm text-text-on-inverse-muted">{t('descriptionShort')}</p>
         <div className="flex flex-col gap-3">
-          <p className="text-body-medium">{t('services')}</p>
+          <p className="eyebrow text-accent-default">{t('services')}</p>
           <div className="flex flex-wrap gap-x-2.5 gap-y-2.5">
             {SERVICES.map((service) => (
               <Link key={service.slug} href={`/services/${service.slug}`} className={link}>{tServices(`short.${service.slug}`)}</Link>
@@ -82,7 +82,7 @@ export async function Footer() {
           </div>
         </div>
         <div className="flex flex-col gap-3">
-          <p className="text-body-medium">{t('contact')}</p>
+          <p className="eyebrow text-accent-default">{t('contact')}</p>
           <div className="flex flex-wrap gap-x-2.5 gap-y-2.5 text-body-sm text-text-on-inverse-muted">
             <a href={phoneHref(firm.phone)} className={link}>{formatPhone(firm.phone)}</a>
             <a href={`mailto:${firm.email}`} className={link}>{firm.email}</a>
@@ -103,7 +103,7 @@ export async function Footer() {
 function FooterColumn({ title, items }: { title: string; items: { label: string; href: string }[] }) {
   return (
     <div className="flex flex-1 flex-col gap-3.5">
-      <p className="text-body-medium">{title}</p>
+      <p className="eyebrow text-accent-default">{title}</p>
       {items.map((item) => (
         <Link key={item.href} href={item.href} className={link}>{item.label}</Link>
       ))}
