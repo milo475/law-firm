@@ -4,6 +4,8 @@
  * The home hero: a full-screen scene that stays pinned while the page scrolls past it. The Earth
  * turns slowly in space behind the hero copy (`hero`); scrolling fades the copy out and zooms in
  * over Asia until Mongolia fills the frame, its border lit and a pin on Ulaanbaatar. The bands
+ * side the copy left is taken by `story` for the length of the zoom: a short list whose items open
+ * one after another as the scroll reaches them (`data-story-step`, styled in globals.css). The bands
  * passed as `children` then scroll up over that map in the ordinary way — it dims behind them and
  * stays pinned until the last of them has passed.
  *
@@ -20,7 +22,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { clamp } from './lib/math.js';
+import { clamp, smooth } from './lib/math.js';
 import { SPIN_DEG_PER_S, heroVisibility, spaceState, spinK } from './timeline';
 
 /** Canvas pixel ratio, stepped down one level at a time on a device that cannot keep up. */
@@ -38,10 +40,14 @@ type Space = {
 /** How dark the map gets once the bands are over it. Enough for body copy, not so much it is gone. */
 const DIM = 0.66;
 
-export function WorldScroll({ hero: heroCopy, children }: { hero: React.ReactNode; children: React.ReactNode }) {
+/** Band progress over which the story is on screen, and over which its steps take their turns. */
+const STORY = { in: [0.19, 0.29], out: [0.9, 0.98], steps: [0.24, 0.9] } as const;
+
+export function WorldScroll({ hero: heroCopy, story: storyCopy, children }: { hero: React.ReactNode; story: React.ReactNode; children: React.ReactNode }) {
   const bandRef = useRef<HTMLDivElement>(null);
   const travelRef = useRef<HTMLDivElement>(null);
   const dimRef = useRef<HTMLDivElement>(null);
+  const storyRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -54,7 +60,9 @@ export function WorldScroll({ hero: heroCopy, children }: { hero: React.ReactNod
     const hero = heroRef.current;
     const travel = travelRef.current;
     const dim = dimRef.current;
-    if (!band || !host || !labels || !hero || !travel || !dim) return;
+    const story = storyRef.current;
+    if (!band || !host || !labels || !hero || !travel || !dim || !story) return;
+    const steps = Array.from(story.querySelectorAll<HTMLElement>('[data-story-step]'));
     if (typeof WebGL2RenderingContext === 'undefined') {
       setUnsupported(true);
       return;
@@ -76,6 +84,8 @@ export function WorldScroll({ hero: heroCopy, children }: { hero: React.ReactNod
     let frames = 0;
     let shownHero = -1;
     let shownDim = -1;
+    let shownStory = -1;
+    let shownStep = -1;
     let over = 0; // screens of the bands that have scrolled up over the map
 
     const pr = () => Math.min(window.devicePixelRatio || 1, DPR_LEVELS[level]!);
@@ -113,12 +123,28 @@ export function WorldScroll({ hero: heroCopy, children }: { hero: React.ReactNod
       hero!.style.visibility = v < 0.01 ? 'hidden' : '';
     }
 
+    /** The story fades in as the hero copy goes and out before the bands arrive; one step is open. */
+    function applyStory(p: number) {
+      const v = smooth(STORY.in[0], STORY.in[1], p) * (1 - smooth(STORY.out[0], STORY.out[1], p));
+      if (Math.abs(v - shownStory) >= 0.002) {
+        shownStory = v;
+        story!.style.opacity = v.toFixed(3);
+      }
+      const at = clamp((p - STORY.steps[0]) / (STORY.steps[1] - STORY.steps[0]));
+      const step = Math.min(steps.length - 1, Math.floor(at * steps.length));
+      if (step !== shownStep) {
+        shownStep = step;
+        steps.forEach((el, i) => el.toggleAttribute('data-active', i === step));
+      }
+    }
+
     function fail() {
       if (space) space.dispose();
       space = null;
       glState = 'failed';
       cancelAnimationFrame(raf);
       hero!.removeAttribute('style');
+      story!.removeAttribute('style');
       setUnsupported(true);
     }
 
@@ -162,6 +188,7 @@ export function WorldScroll({ hero: heroCopy, children }: { hero: React.ReactNod
       }
 
       applyHero(cur);
+      applyStory(cur);
       applyDim();
       if (space) {
         space.update(spaceState(cur, t, W, H, reduce, spin), t);
@@ -226,6 +253,10 @@ export function WorldScroll({ hero: heroCopy, children }: { hero: React.ReactNod
         <div ref={labelsRef} aria-hidden="true" className="world-labels pointer-events-none absolute inset-0 overflow-hidden" />
         <div ref={dimRef} aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#02040a] opacity-0" />
         <div aria-hidden="true" className="world-top pointer-events-none absolute inset-x-0 top-0 h-40" />
+        {/* Hidden until the scroll brings it in, and absent where nothing is pinned to bring it in over. */}
+        <div ref={storyRef} className={cn('world-story pointer-events-none absolute inset-0 opacity-0', unsupported && 'hidden')}>
+          {storyCopy}
+        </div>
         <div ref={heroRef} className="absolute inset-0 will-change-[opacity,transform]">
           {heroCopy}
         </div>

@@ -44,6 +44,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ]);
   // Advantages band — how we work, not numbers we cannot back up.
   const advantages = t.raw('advantages') as { value: string; label: string; note: string }[];
+  // The four steps shown beside the globe while it zooms: how a matter runs, nothing promised.
+  const processSteps = t.raw('process.steps') as { title: string; text: string }[];
   const [lawyers, posts, firm, testimonials] = await Promise.all([
     load<LawyerProfile[]>('/lawyers'),
     load<Paginated<PostListItem>>('/posts?limit=3'),
@@ -96,6 +98,29 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <span aria-hidden="true" className="world-hint absolute bottom-8 left-1/2 hidden lg:block" />
             </div>
           </>
+        }
+        story={
+          // Fills the side the hero copy leaves empty during the zoom. All four steps stay listed on
+          // a wide screen and the one the scroll has reached opens; a phone shows that one alone.
+          <div className="mx-auto flex h-full w-full max-w-[1560px] flex-col justify-end px-5 pb-10 md:px-10 md:pb-14 lg:justify-center lg:pb-0 xl:px-16 xl:pt-[76px]">
+            <div className="flex max-w-[440px] flex-col gap-5 lg:gap-7">
+              <p className="eyebrow text-accent-default">{t('process.overline')}</p>
+              <ol className="flex flex-col">
+                {processSteps.map((step, i) => (
+                  <li key={step.title} data-story-step className="world-step">
+                    <span className="world-step-no" aria-hidden="true">
+                      {String(i + 1).padStart(2, '0')}
+                      <span className="lg:hidden"> / {String(processSteps.length).padStart(2, '0')}</span>
+                    </span>
+                    <div className="min-w-0">
+                      <p className="world-step-title">{step.title}</p>
+                      <p className="world-step-text">{step.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
         }
       >
         {/* ── Services and Advantages ─ scroll up over the map the scene ends on (see WorldScroll) ── */}

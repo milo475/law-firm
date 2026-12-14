@@ -401,6 +401,26 @@
 @media (prefers-reduced-motion: reduce) {
   .world-hint::after { animation: none; transform: none; opacity: 0.6; }
 }
+/* The steps beside the globe during the zoom. The ground under them darkens with them. */
+.world-story { background: linear-gradient(0deg, rgb(2 4 10 / 0.95) 0%, rgb(2 4 10 / 0.72) 34%, transparent 60%); }
+.world-step { display: none; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; padding: 16px 0; border-top: 1px solid rgb(255 255 255 / 0.16); }
+.world-step[data-active] { display: grid; border-top-color: var(--gold-500); }
+.world-step-no { font: 600 12px/28px var(--font-sans); letter-spacing: 0.14em; color: var(--gold-500); white-space: nowrap; }
+.world-step-title { font: 600 22px/28px var(--font-serif); color: var(--text-on-inverse); }
+.world-step-text { margin-top: 8px; font-size: 15px; line-height: 24px; color: var(--text-on-inverse-muted); }
+@media (min-width: 1024px) {
+  .world-story { background: linear-gradient(90deg, rgb(2 4 10 / 0.88) 0%, rgb(2 4 10 / 0.62) 30%, transparent 56%); }
+  /* All four stay listed; the one the scroll has reached opens. */
+  .world-step { display: grid; opacity: 0.5; transition: opacity 0.4s, border-color 0.4s; }
+  .world-step[data-active] { opacity: 1; }
+  .world-step-title { font-size: 20px; transition: font-size 0.4s; }
+  .world-step[data-active] .world-step-title { font-size: 28px; line-height: 34px; }
+  .world-step-text { max-height: 0; margin-top: 0; overflow: hidden; opacity: 0; transition: max-height 0.4s, opacity 0.4s, margin-top 0.4s; }
+  .world-step[data-active] .world-step-text { max-height: 120px; margin-top: 8px; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-step, .world-step-title, .world-step-text { transition: none; }
+}
 .world-host canvas.space { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .world-labels .geo-pin { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
 .world-labels .geo-pin .dot {

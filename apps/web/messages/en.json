@@ -571,6 +571,27 @@
       "primaryCta": "Send a request for advice",
       "secondaryCta": "View services"
     },
+    "process": {
+      "overline": "How we work",
+      "steps": [
+        {
+          "title": "You send a request",
+          "text": "Describe your situation briefly, through the site or by phone."
+        },
+        {
+          "title": "A lawyer gets in touch",
+          "text": "A lawyer reviews your request, contacts you and explains the legal options and next steps."
+        },
+        {
+          "title": "We agree in writing",
+          "text": "Work begins once the scope, timeline and fees are agreed in writing."
+        },
+        {
+          "title": "You follow it in the portal",
+          "text": "Case progress, documents, invoices and messages in one place in the client portal."
+        }
+      ]
+    },
     "services": {
       "overline": "Practice areas",
       "title": "What matters do we handle?",
