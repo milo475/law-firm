@@ -2,16 +2,21 @@
 
 /*
  * The home hero: a full-screen scene that stays pinned while the page scrolls past it. The Earth
- * turns slowly in space behind the hero copy (`children`); scrolling fades the copy out and zooms
- * in over Asia until Mongolia fills the frame, its border lit and a pin on Ulaanbaatar.
+ * turns slowly in space behind the hero copy (`hero`); scrolling fades the copy out and zooms in
+ * over Asia until Mongolia fills the frame, its border lit and a pin on Ulaanbaatar. The bands
+ * passed as `children` then scroll up over that map in the ordinary way — it dims behind them and
+ * stays pinned until the last of them has passed.
+ *
+ * Three boxes in a column: the pinned stage (one screen), an empty stretch whose height is the
+ * scroll distance the zoom takes, then the children. Progress is how far that stretch has scrolled.
  *
  * The band slides up under the site header (negative top margin = the header's height), and the
  * header reads `data-hero-band` to know when it is floating over the scene (ui/nav-header.tsx).
  *
  * The copy is plain server-rendered HTML on a dark background, so it is there before any script
  * runs. The scene (space/, three.js + NASA imagery) is a separate chunk fetched after mount, and it
- * draws only while the band is on screen. Without WebGL2 the band is just the opening screen: one
- * screen tall, the copy on the night-sky gradient, nothing to scroll through.
+ * draws only while the band is on screen. Without WebGL2 nothing is pinned: the opening screen with
+ * its copy on the night-sky gradient, then the bands on the same dark ground, in plain page flow.
  */
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -30,8 +35,13 @@ type Space = {
   dispose: () => void;
 };
 
-export function WorldScroll({ children }: { children: React.ReactNode }) {
+/** How dark the map gets once the bands are over it. Enough for body copy, not so much it is gone. */
+const DIM = 0.66;
+
+export function WorldScroll({ hero: heroCopy, children }: { hero: React.ReactNode; children: React.ReactNode }) {
   const bandRef = useRef<HTMLDivElement>(null);
+  const travelRef = useRef<HTMLDivElement>(null);
+  const dimRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -42,7 +52,9 @@ export function WorldScroll({ children }: { children: React.ReactNode }) {
     const host = hostRef.current;
     const labels = labelsRef.current;
     const hero = heroRef.current;
-    if (!band || !host || !labels || !hero) return;
+    const travel = travelRef.current;
+    const dim = dimRef.current;
+    if (!band || !host || !labels || !hero || !travel || !dim) return;
     if (typeof WebGL2RenderingContext === 'undefined') {
       setUnsupported(true);
       return;
@@ -63,6 +75,8 @@ export function WorldScroll({ children }: { children: React.ReactNode }) {
     let slow = 0;
     let frames = 0;
     let shownHero = -1;
+    let shownDim = -1;
+    let over = 0; // screens of the bands that have scrolled up over the map
 
     const pr = () => Math.min(window.devicePixelRatio || 1, DPR_LEVELS[level]!);
 
@@ -72,16 +86,26 @@ export function WorldScroll({ children }: { children: React.ReactNode }) {
       if (space) space.setSize(W, H, pr());
     }
 
-    /** 0 while the opening screen is the one pinned, 1 when the band's last screenful is. */
+    /** 0 on the opening screen, 1 when the zoom's stretch has scrolled by and the bands arrive. */
     function progress() {
-      const rect = band!.getBoundingClientRect();
-      const travel = rect.height - H;
-      return travel > 0 ? clamp(-rect.top / travel) : 0;
+      const scrolled = -band!.getBoundingClientRect().top;
+      const distance = travel!.offsetHeight;
+      over = (scrolled - distance) / H;
+      return distance > 0 ? clamp(scrolled / distance) : 0;
+    }
+
+    /** The map dims over the first two thirds of a screen of the bands' arrival. */
+    function applyDim() {
+      const v = glState === 'ready' ? DIM * clamp(over / 0.66) : 0;
+      if (Math.abs(v - shownDim) < 0.002) return;
+      shownDim = v;
+      dim!.style.opacity = v.toFixed(3);
     }
 
     /** The copy leaves as the zoom starts; once gone it must not catch clicks or tab stops. */
     function applyHero(p: number) {
-      const v = glState === 'ready' ? heroVisibility(p) : 1;
+      // Tied to the scroll alone, not to the scene being ready: the bands arrive either way.
+      const v = heroVisibility(p);
       if (Math.abs(v - shownHero) < 0.002) return;
       shownHero = v;
       hero!.style.opacity = v.toFixed(3);
@@ -138,6 +162,7 @@ export function WorldScroll({ children }: { children: React.ReactNode }) {
       }
 
       applyHero(cur);
+      applyDim();
       if (space) {
         space.update(spaceState(cur, t, W, H, reduce, spin), t);
         // A device that cannot hold ~30fps gets a smaller canvas, one step at a time.
@@ -187,25 +212,27 @@ export function WorldScroll({ children }: { children: React.ReactNode }) {
     <section
       ref={bandRef}
       data-hero-band
-      className={cn(
-        'world-band relative -mt-16 bg-[#02040a] xl:-mt-[76px]',
-        // Scroll travel for the zoom; with no scene there is nothing to travel through.
-        unsupported ? 'h-screen supports-[height:100svh]:h-[100svh]' : 'h-[300vh] md:h-[340vh]',
-      )}
+      className="world-band relative -mt-16 bg-[#02040a] xl:-mt-[76px]"
     >
       {/* No script, no scene: keep the opening screen, drop the empty scroll travel. */}
       <noscript>
-        <style>{'.world-band{height:100vh}'}</style>
+        <style>{'.world-travel{display:none}.world-stage{position:relative}'}</style>
       </noscript>
-      <div className="sticky top-0 h-screen overflow-hidden supports-[height:100svh]:h-[100svh]">
+      {/* Pinned only while there is a scene to pin: without one the copy would stay put and the
+          bands would scroll straight over it. */}
+      <div className={cn('world-stage h-screen overflow-hidden supports-[height:100svh]:h-[100svh]', unsupported ? 'relative' : 'sticky top-0')}>
         <div aria-hidden="true" className="world-sky absolute inset-0" />
         <div ref={hostRef} aria-hidden="true" className="world-host absolute inset-0 opacity-0 transition-opacity duration-1000" />
         <div ref={labelsRef} aria-hidden="true" className="world-labels pointer-events-none absolute inset-0 overflow-hidden" />
+        <div ref={dimRef} aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#02040a] opacity-0" />
         <div aria-hidden="true" className="world-top pointer-events-none absolute inset-x-0 top-0 h-40" />
         <div ref={heroRef} className="absolute inset-0 will-change-[opacity,transform]">
-          {children}
+          {heroCopy}
         </div>
       </div>
+      {/* Scroll distance for the zoom; with no scene there is nothing to travel through. */}
+      <div ref={travelRef} aria-hidden="true" className={cn('world-travel h-[200vh] md:h-[240vh]', unsupported && 'hidden')} />
+      <div className="relative">{children}</div>
     </section>
   );
 }

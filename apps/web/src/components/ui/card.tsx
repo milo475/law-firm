@@ -18,19 +18,23 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
  */
 
 // ── Type=Service ─────────────────────────────────────────────────────────────
-export function ServiceCard({ title, description, href, cta, icon, className }: { title: string; description: string; href: string; cta: string; icon?: React.ReactNode; className?: string }) {
+/** `inverse` is the card on a dark ground — the map behind the home page's services band. */
+export function ServiceCard({ title, description, href, cta, icon, inverse, className }: { title: string; description: string; href: string; cta: string; icon?: React.ReactNode; inverse?: boolean; className?: string }) {
   return (
     <Link
       href={href}
       className={cn(
-        'focus-ring group flex flex-col gap-4 border-t border-border-strong pb-8 pt-7 transition-colors hover:border-accent-default',
+        'focus-ring group flex flex-col gap-4 border-t pb-8 pt-7 transition-colors hover:border-accent-default',
+        inverse ? 'border-white/25' : 'border-border-strong',
         className,
       )}
     >
-      <span className="size-10 shrink-0 text-text-brand">{icon ?? <ScalesIcon />}</span>
-      <h3 className="text-display-xs text-text-primary transition-colors group-hover:text-text-brand">{title}</h3>
-      <p className="text-body text-text-secondary">{description}</p>
-      <span className="micro-link mt-auto text-text-accent">
+      {/* 56px, the size ScalesIcon draws itself at — a smaller box does not scale it, it clips. */}
+      <span className="size-14 shrink-0 text-text-brand">{icon ?? <ScalesIcon />}</span>
+      {/* Plain template strings: twMerge would treat `text-display-xs` as a colour utility and drop it. */}
+      <h3 className={`text-display-xs transition-colors ${inverse ? 'text-text-on-inverse group-hover:text-accent-default' : 'text-text-primary group-hover:text-text-brand'}`}>{title}</h3>
+      <p className={`text-body ${inverse ? 'text-text-on-inverse-muted' : 'text-text-secondary'}`}>{description}</p>
+      <span className={`micro-link mt-auto ${inverse ? 'text-accent-default' : 'text-text-accent'}`}>
         {cta}
         <ArrowRightIcon size={12} />
       </span>

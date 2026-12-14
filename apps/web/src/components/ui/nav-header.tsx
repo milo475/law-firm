@@ -19,18 +19,28 @@ export function NavHeader() {
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
 
-  // On the home page the header floats over the globe hero (components/world): transparent, light
-  // text, until the band has scrolled out from under it. The first guess comes from the path, so the
-  // server already renders the right one and nothing flashes on load.
+  // On the home page the header floats over the globe hero (components/world): light text on no
+  // background while the scene is the only thing under it, on a dark glass once the bands that
+  // scroll over the map reach it, and the ordinary white header after the band has passed. The
+  // first guess comes from the path, so the server already renders the right one and nothing
+  // flashes on load.
   const headerRef = useRef<HTMLElement>(null);
   const [overHero, setOverHero] = useState(pathname === '/');
+  const [overBands, setOverBands] = useState(false);
   useEffect(() => {
     const band = document.querySelector<HTMLElement>('[data-hero-band]');
     if (!band) {
       setOverHero(false);
+      setOverBands(false);
       return;
     }
-    const check = () => setOverHero(band.getBoundingClientRect().bottom > (headerRef.current?.offsetHeight ?? 76));
+    const travel = band.querySelector<HTMLElement>('.world-travel');
+    const check = () => {
+      const height = headerRef.current?.offsetHeight ?? 76;
+      setOverHero(band.getBoundingClientRect().bottom > height);
+      // The bands start where the zoom's stretch ends.
+      setOverBands(!!travel && travel.getBoundingClientRect().bottom < height + 24);
+    };
     check();
     window.addEventListener('scroll', check, { passive: true });
     window.addEventListener('resize', check);
@@ -47,7 +57,11 @@ export function NavHeader() {
       ref={headerRef}
       className={cn(
         'sticky top-0 z-40 border-b transition-colors duration-300',
-        overHero ? 'border-transparent bg-transparent' : 'border-border-subtle bg-bg-surface/95 backdrop-blur-sm',
+        !overHero
+          ? 'border-border-subtle bg-bg-surface/95 backdrop-blur-sm'
+          : overBands
+            ? 'border-white/10 bg-[rgb(2_4_10/0.82)] backdrop-blur-sm'
+            : 'border-transparent bg-transparent',
       )}
     >
       {/* Desktop — 1440 frame: 88px (Figma uses a 1200 content column; the row is allowed to run

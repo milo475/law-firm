@@ -56,91 +56,98 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {/* ── Hero ─────────────────────────────────────────────────────────
           The opening screen of the pinned globe scene (components/world): the copy on the left —
           at the foot of the screen on a phone — the firm's seal top right, the Earth between them.
-          Scrolling fades all of this out and the scene zooms in to Mongolia. The site header
-          floats over the top of it (ui/nav-header.tsx). */}
-      <WorldScroll>
-        <div aria-hidden="true" className="world-scrim absolute inset-0" />
-        <div className="relative mx-auto flex h-full w-full max-w-[1560px] flex-col justify-end px-5 pb-12 pt-20 md:px-10 md:pb-16 lg:justify-center lg:pb-0 xl:px-16 xl:pt-[76px]">
-          <Image
-            src="/brand/seal-light.webp"
-            alt={t('hero.imageAlt')}
-            width={640}
-            height={640}
-            priority
-            sizes="(min-width: 1024px) 190px, (min-width: 768px) 128px, 84px"
-            className="absolute right-5 top-20 h-auto w-[84px] opacity-90 md:right-10 md:top-24 md:w-[128px] lg:w-[clamp(140px,13vw,190px)] xl:right-16 xl:top-[104px]"
-          />
-          <div className="flex max-w-[620px] flex-col gap-5 lg:gap-6">
-            <p className="eyebrow text-accent-default">
-              <span className="md:hidden">{t('hero.overlineShort')}</span>
-              <span className="hidden md:inline">{t('hero.overline')}</span>
-            </p>
-            <h1 className="text-display max-w-[15ch] text-text-on-inverse">{t('hero.title')}</h1>
-            <p className="text-lede max-w-[52ch] text-text-on-inverse-muted">
-              <span className="md:hidden">{t('hero.leadShort')}</span>
-              <span className="hidden md:inline">{t('hero.lead')}</span>
-            </p>
-            <div className="mt-2 flex flex-col items-start gap-4 md:flex-row md:items-center md:gap-8">
-              <Button asChild size="lg" className="w-full rounded-none bg-accent-default text-text-on-accent hover:bg-accent-hover md:w-auto">
-                <Link href="/contact">{t('hero.primaryCta')}</Link>
-              </Button>
-              <Link href="/services" className="micro-link focus-ring text-text-on-inverse hover:text-accent-default">
-                {t('hero.secondaryCta')}
-                <ArrowRightIcon size={12} />
-              </Link>
-            </div>
-          </div>
-          <span aria-hidden="true" className="world-hint absolute bottom-8 left-1/2 hidden lg:block" />
-        </div>
-      </WorldScroll>
-
-      {/* ── Services ─────────────────────────────────────────────────── */}
-      <section className="bg-bg-page">
-        <div className="shell band flex flex-col gap-10 md:gap-14">
-          <SectionHead overline={t('services.overline')} title={t('services.title')} description={t('services.description')} />
-          <ul className="grid gap-x-10 md:grid-cols-2 xl:grid-cols-3 xl:gap-x-16">
-            {SERVICES.map((s) => (
-              <li key={s.slug} className="flex">
-                <ServiceCard
-                  title={tCatalog(`${s.slug}.title`)}
-                  description={tCatalog(`${s.slug}.teaser`)}
-                  href={`/services/${s.slug}`}
-                  cta={tCommon('readMore')}
-                  className="w-full"
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* ── Advantages ───────────────────────────────────────────────── */}
-      <section className="bg-bg-inverse">
-        <div className="shell band flex flex-col gap-10 md:gap-16">
-          <SectionHead
-            inverse
-            overline={t('advantagesSection.overline')}
-            title={t('advantagesSection.title')}
-            description={t('advantagesSection.description')}
-          />
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-x-12">
-            {advantages.map((a) => (
-              // `min-w-0` lets the cell shrink below its longest word; without it a value like
-              // "Нууцлал" pushes the whole page sideways on a narrow phone.
-              <li key={a.label} className="flex min-w-0 flex-col gap-2 border-t border-border-inverse pt-5 lg:pt-7">
-                {/* Sized to the longest value, not to the shortest: these cells hold anything from
-                    "6" to "Confidentiality", and a four-column cell is ~255px wide at 1440. The
-                    display sizes would push that word past the column and hyphenate it mid-word. */}
-                <p className="font-serif text-[clamp(20px,2.4vw,30px)] font-semibold leading-[1.15] tracking-[-0.01em] hyphens-auto break-words text-accent-default">
-                  {a.value}
+          Scrolling fades all of this out and the scene zooms in to Mongolia; the Services and
+          Advantages bands (the children) then scroll up over that map. The site header floats over
+          the whole of it (ui/nav-header.tsx). */}
+      <WorldScroll
+        hero={
+          <>
+            <div aria-hidden="true" className="world-scrim absolute inset-0" />
+            <div className="relative mx-auto flex h-full w-full max-w-[1560px] flex-col justify-end px-5 pb-12 pt-20 md:px-10 md:pb-16 lg:justify-center lg:pb-0 xl:px-16 xl:pt-[76px]">
+              <Image
+                src="/brand/seal-light.webp"
+                alt={t('hero.imageAlt')}
+                width={640}
+                height={640}
+                priority
+                sizes="(min-width: 1024px) 190px, (min-width: 768px) 128px, 84px"
+                className="absolute right-5 top-20 h-auto w-[84px] opacity-90 md:right-10 md:top-24 md:w-[128px] lg:w-[clamp(140px,13vw,190px)] xl:right-16 xl:top-[104px]"
+              />
+              <div className="flex max-w-[620px] flex-col gap-5 lg:gap-6">
+                <p className="eyebrow text-accent-default">
+                  <span className="md:hidden">{t('hero.overlineShort')}</span>
+                  <span className="hidden md:inline">{t('hero.overline')}</span>
                 </p>
-                <p className="text-body-medium text-text-on-inverse">{a.label}</p>
-                <p className="hidden text-body-sm text-text-on-inverse-muted lg:block">{a.note}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+                <h1 className="text-display max-w-[15ch] text-text-on-inverse">{t('hero.title')}</h1>
+                <p className="text-lede max-w-[52ch] text-text-on-inverse-muted">
+                  <span className="md:hidden">{t('hero.leadShort')}</span>
+                  <span className="hidden md:inline">{t('hero.lead')}</span>
+                </p>
+                <div className="mt-2 flex flex-col items-start gap-4 md:flex-row md:items-center md:gap-8">
+                  <Button asChild size="lg" className="w-full rounded-none bg-accent-default text-text-on-accent hover:bg-accent-hover md:w-auto">
+                    <Link href="/contact">{t('hero.primaryCta')}</Link>
+                  </Button>
+                  <Link href="/services" className="micro-link focus-ring text-text-on-inverse hover:text-accent-default">
+                    {t('hero.secondaryCta')}
+                    <ArrowRightIcon size={12} />
+                  </Link>
+                </div>
+              </div>
+              <span aria-hidden="true" className="world-hint absolute bottom-8 left-1/2 hidden lg:block" />
+            </div>
+          </>
+        }
+      >
+        {/* ── Services and Advantages ─ scroll up over the map the scene ends on (see WorldScroll) ── */}
+        {/* ── Services ─────────────────────────────────────────────────── */}
+        <section>
+          <div className="shell band flex flex-col gap-10 md:gap-14">
+            <SectionHead inverse overline={t('services.overline')} title={t('services.title')} description={t('services.description')} />
+            <ul className="grid gap-x-10 md:grid-cols-2 xl:grid-cols-3 xl:gap-x-16">
+              {SERVICES.map((s) => (
+                <li key={s.slug} className="flex">
+                  <ServiceCard
+                    title={tCatalog(`${s.slug}.title`)}
+                    description={tCatalog(`${s.slug}.teaser`)}
+                    href={`/services/${s.slug}`}
+                    cta={tCommon('readMore')}
+                    inverse
+                    className="w-full"
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* ── Advantages ───────────────────────────────────────────────── */}
+        <section>
+          <div className="shell band flex flex-col gap-10 md:gap-16">
+            <SectionHead
+              inverse
+              overline={t('advantagesSection.overline')}
+              title={t('advantagesSection.title')}
+              description={t('advantagesSection.description')}
+            />
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-x-12">
+              {advantages.map((a) => (
+                // `min-w-0` lets the cell shrink below its longest word; without it a value like
+                // "Нууцлал" pushes the whole page sideways on a narrow phone.
+                <li key={a.label} className="flex min-w-0 flex-col gap-2 border-t border-white/25 pt-5 lg:pt-7">
+                  {/* Sized to the longest value, not to the shortest: these cells hold anything from
+                      "6" to "Confidentiality", and a four-column cell is ~255px wide at 1440. The
+                      display sizes would push that word past the column and hyphenate it mid-word. */}
+                  <p className="font-serif text-[clamp(20px,2.4vw,30px)] font-semibold leading-[1.15] tracking-[-0.01em] hyphens-auto break-words text-accent-default">
+                    {a.value}
+                  </p>
+                  <p className="text-body-medium text-text-on-inverse">{a.label}</p>
+                  <p className="hidden text-body-sm text-text-on-inverse-muted lg:block">{a.note}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </WorldScroll>
 
       {/* ── Team ─────────────────────────────────────────────────────── */}
       <section className="bg-bg-surface">
