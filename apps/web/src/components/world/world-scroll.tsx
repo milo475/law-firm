@@ -1,17 +1,22 @@
 'use client';
 
 /*
- * The globe band: a full-screen scene that stays pinned while the page scrolls past it. The Earth
- * turns slowly in space; scrolling zooms in over Asia until Mongolia fills the frame, its border
- * lit and a pin on Ulaanbaatar. No copy of its own — it is a picture between two sections.
+ * The home hero: a full-screen scene that stays pinned while the page scrolls past it. The Earth
+ * turns slowly in space behind the hero copy (`children`); scrolling fades the copy out and zooms
+ * in over Asia until Mongolia fills the frame, its border lit and a pin on Ulaanbaatar.
  *
- * The scene itself (space/, three.js + NASA imagery) is loaded only when the band comes near the
- * viewport, so the hero above it pays nothing for it, and it draws only while it is on screen.
- * Without WebGL2 the band removes itself rather than leave a tall empty block.
+ * The band slides up under the site header (negative top margin = the header's height), and the
+ * header reads `data-hero-band` to know when it is floating over the scene (ui/nav-header.tsx).
+ *
+ * The copy is plain server-rendered HTML on a dark background, so it is there before any script
+ * runs. The scene (space/, three.js + NASA imagery) is a separate chunk fetched after mount, and it
+ * draws only while the band is on screen. Without WebGL2 the band is just the opening screen: one
+ * screen tall, the copy on the night-sky gradient, nothing to scroll through.
  */
 import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { clamp } from './lib/math.js';
-import { SPIN_DEG_PER_S, spaceState, spinK } from './timeline';
+import { SPIN_DEG_PER_S, heroVisibility, spaceState, spinK } from './timeline';
 
 /** Canvas pixel ratio, stepped down one level at a time on a device that cannot keep up. */
 const DPR_LEVELS = [1.75, 1.25, 1, 0.8];
@@ -25,17 +30,19 @@ type Space = {
   dispose: () => void;
 };
 
-export function WorldScroll() {
+export function WorldScroll({ children }: { children: React.ReactNode }) {
   const bandRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
   const [unsupported, setUnsupported] = useState(false);
 
   useEffect(() => {
     const band = bandRef.current;
     const host = hostRef.current;
     const labels = labelsRef.current;
-    if (!band || !host || !labels) return;
+    const hero = heroRef.current;
+    if (!band || !host || !labels || !hero) return;
     if (typeof WebGL2RenderingContext === 'undefined') {
       setUnsupported(true);
       return;
@@ -55,6 +62,7 @@ export function WorldScroll() {
     let spin = 0;
     let slow = 0;
     let frames = 0;
+    let shownHero = -1;
 
     const pr = () => Math.min(window.devicePixelRatio || 1, DPR_LEVELS[level]!);
 
@@ -64,11 +72,21 @@ export function WorldScroll() {
       if (space) space.setSize(W, H, pr());
     }
 
-    /** 0 while the band is still arriving, 1 when its last screenful is the one pinned. */
+    /** 0 while the opening screen is the one pinned, 1 when the band's last screenful is. */
     function progress() {
       const rect = band!.getBoundingClientRect();
       const travel = rect.height - H;
       return travel > 0 ? clamp(-rect.top / travel) : 0;
+    }
+
+    /** The copy leaves as the zoom starts; once gone it must not catch clicks or tab stops. */
+    function applyHero(p: number) {
+      const v = glState === 'ready' ? heroVisibility(p) : 1;
+      if (Math.abs(v - shownHero) < 0.002) return;
+      shownHero = v;
+      hero!.style.opacity = v.toFixed(3);
+      hero!.style.transform = v > 0.999 ? '' : `translate3d(0, ${((v - 1) * 48).toFixed(1)}px, 0)`;
+      hero!.style.visibility = v < 0.01 ? 'hidden' : '';
     }
 
     function fail() {
@@ -76,6 +94,7 @@ export function WorldScroll() {
       space = null;
       glState = 'failed';
       cancelAnimationFrame(raf);
+      hero!.removeAttribute('style');
       setUnsupported(true);
     }
 
@@ -118,6 +137,7 @@ export function WorldScroll() {
         if (k > 0.999) spin = ((((spin + 180) % 360) + 360) % 360) - 180;
       }
 
+      applyHero(cur);
       if (space) {
         space.update(spaceState(cur, t, W, H, reduce, spin), t);
         // A device that cannot hold ~30fps gets a smaller canvas, one step at a time.
@@ -134,7 +154,7 @@ export function WorldScroll() {
       raf = requestAnimationFrame(frame);
     }
 
-    // Draw only while the band is within a screen of the viewport; load the scene the first time it is.
+    // Draw only while the band is within a screen of the viewport.
     const io = new IntersectionObserver(
       ([entry]) => {
         const now = !!entry?.isIntersecting;
@@ -163,19 +183,29 @@ export function WorldScroll() {
     };
   }, []);
 
-  if (unsupported) return null;
-
   return (
-    // Decorative: nothing in here to read or to focus.
-    <div ref={bandRef} aria-hidden="true" className="world-band relative h-[300vh] bg-[#02040a] md:h-[340vh]">
-      {/* No script, no scene: take the band out instead of leaving three dark screens. */}
+    <section
+      ref={bandRef}
+      data-hero-band
+      className={cn(
+        'world-band relative -mt-16 bg-[#02040a] xl:-mt-[76px]',
+        // Scroll travel for the zoom; with no scene there is nothing to travel through.
+        unsupported ? 'h-screen supports-[height:100svh]:h-[100svh]' : 'h-[300vh] md:h-[340vh]',
+      )}
+    >
+      {/* No script, no scene: keep the opening screen, drop the empty scroll travel. */}
       <noscript>
-        <style>{'.world-band{display:none}'}</style>
+        <style>{'.world-band{height:100vh}'}</style>
       </noscript>
       <div className="sticky top-0 h-screen overflow-hidden supports-[height:100svh]:h-[100svh]">
-        <div ref={hostRef} className="world-host absolute inset-0 opacity-0 transition-opacity duration-1000" />
-        <div ref={labelsRef} className="world-labels pointer-events-none absolute inset-0 overflow-hidden" />
+        <div aria-hidden="true" className="world-sky absolute inset-0" />
+        <div ref={hostRef} aria-hidden="true" className="world-host absolute inset-0 opacity-0 transition-opacity duration-1000" />
+        <div ref={labelsRef} aria-hidden="true" className="world-labels pointer-events-none absolute inset-0 overflow-hidden" />
+        <div aria-hidden="true" className="world-top pointer-events-none absolute inset-x-0 top-0 h-40" />
+        <div ref={heroRef} className="absolute inset-0 will-change-[opacity,transform]">
+          {children}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

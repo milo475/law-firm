@@ -11,8 +11,9 @@
 export const FOV = 36;
 export const TAN_HALF = Math.tan((FOV * Math.PI) / 360);
 
-/** Нүүр дэлгэц дээр Дэлхий хэр том харагдах вэ (rf). Өргөн дэлгэц дээр өндрийн 76%, нарийн дээр өргөнийн ~86%. */
-export const heroRf = (aspect) => Math.min(0.76, 0.86 * aspect);
+/** How large the Earth is on the opening screen (rf): 64% of the height on a wide screen, so the hero
+ *  copy and the seal have room beside it, ~86% of the width on a narrow one. */
+export const heroRf = (aspect) => Math.min(0.64, 0.86 * aspect);
 
 /** rf = бөмбөрцгийн радиус (px) / (дэлгэцийн өндөр / 2). Буцаах нь Дэлхийн гадаргуугаас камер хүртэлх зай (радиусаар). */
 export function altForRf(rf) {

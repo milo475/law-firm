@@ -3,7 +3,7 @@
 
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CloseIcon, MenuIcon } from '@/components/icons';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
@@ -19,17 +19,44 @@ export function NavHeader() {
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
 
+  // On the home page the header floats over the globe hero (components/world): transparent, light
+  // text, until the band has scrolled out from under it. The first guess comes from the path, so the
+  // server already renders the right one and nothing flashes on load.
+  const headerRef = useRef<HTMLElement>(null);
+  const [overHero, setOverHero] = useState(pathname === '/');
+  useEffect(() => {
+    const band = document.querySelector<HTMLElement>('[data-hero-band]');
+    if (!band) {
+      setOverHero(false);
+      return;
+    }
+    const check = () => setOverHero(band.getBoundingClientRect().bottom > (headerRef.current?.offsetHeight ?? 76));
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, [pathname]);
+
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border-subtle bg-bg-surface/95 backdrop-blur-sm">
+    <header
+      ref={headerRef}
+      className={cn(
+        'sticky top-0 z-40 border-b transition-colors duration-300',
+        overHero ? 'border-transparent bg-transparent' : 'border-border-subtle bg-bg-surface/95 backdrop-blur-sm',
+      )}
+    >
       {/* Desktop — 1440 frame: 88px (Figma uses a 1200 content column; the row is allowed to run
           wider so the seven links, the language switcher and both actions fit without shrinking).
           Mongolian has the longest labels — 650px of text — so the row is sized from them: a 1400px
           row leaves 24px between links and ~44px around the group, a 1320px row only 12px and ~20px.
           Below 1280 the compact header with the drawer menu takes over. */}
       <div className="mx-auto hidden h-[76px] max-w-[1320px] items-center justify-between gap-4 px-6 xl:flex min-[1360px]:max-w-[1400px]">
-        <span className="shrink-0"><Logo /></span>
+        <span className="shrink-0"><Logo theme={overHero ? 'dark' : 'light'} /></span>
         {/* Links are 14px here, not 16px: the row was measured at 16px and the seven Mongolian
             labels only just fit, so the editorial pass may make them narrower, never wider. */}
         <nav aria-label={t('menu')} className="flex items-center gap-3 min-[1360px]:gap-6">
@@ -39,9 +66,10 @@ export function NavHeader() {
               href={`/${item}`}
               aria-current={isActive(`/${item}`) ? 'page' : undefined}
               className={cn(
-                'focus-ring relative inline-flex h-[76px] items-center whitespace-nowrap text-body-sm transition-colors hover:text-text-brand',
+                'focus-ring relative inline-flex h-[76px] items-center whitespace-nowrap text-body-sm transition-colors',
                 'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-accent-default after:transition-transform after:duration-200 after:content-[""]',
-                isActive(`/${item}`) ? 'text-text-brand after:scale-x-100' : 'text-text-secondary after:scale-x-0 hover:after:scale-x-100',
+                isActive(`/${item}`) ? 'text-text-brand after:scale-x-100' : 'after:scale-x-0 hover:after:scale-x-100',
+                !isActive(`/${item}`) && (overHero ? 'text-white/85 hover:text-white' : 'text-text-secondary hover:text-text-brand'),
               )}
             >
               {t(item)}
@@ -49,11 +77,17 @@ export function NavHeader() {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-3">
-          <LanguageSwitcher />
-          <Link href="/portal" className="focus-ring inline-flex h-11 items-center whitespace-nowrap px-1 text-body-sm text-text-brand hover:text-text-accent">
+          <LanguageSwitcher className={overHero ? 'text-white/85 hover:bg-white/10' : undefined} />
+          <Link
+            href="/portal"
+            className={cn(
+              'focus-ring inline-flex h-11 items-center whitespace-nowrap px-1 text-body-sm transition-colors',
+              overHero ? 'text-white hover:text-accent-default' : 'text-text-brand hover:text-text-accent',
+            )}
+          >
             {t('portal')}
           </Link>
-          <Button asChild size="md" className="rounded-none px-6 text-[14px]">
+          <Button asChild size="md" className={cn('rounded-none px-6 text-[14px]', overHero && 'bg-accent-default text-text-on-accent hover:bg-accent-hover')}>
             <Link href="/contact">{t('cta')}</Link>
           </Button>
         </div>
@@ -61,10 +95,10 @@ export function NavHeader() {
 
       {/* Mobile and tablet — 390 frame: 64px, logo scaled 0.8, 44px menu button */}
       <div className="flex h-16 items-center justify-between pl-4 pr-2 xl:hidden">
-        <Logo scale={0.8} />
+        <Logo scale={0.8} theme={overHero ? 'dark' : 'light'} />
         <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
           <DialogPrimitive.Trigger asChild>
-            <button type="button" className="focus-ring inline-flex size-11 items-center justify-center rounded-md text-text-brand" aria-label={t('openMenu')}>
+            <button type="button" className={cn('focus-ring inline-flex size-11 items-center justify-center rounded-md transition-colors', overHero ? 'text-white' : 'text-text-brand')} aria-label={t('openMenu')}>
               <MenuIcon size={44} />
             </button>
           </DialogPrimitive.Trigger>

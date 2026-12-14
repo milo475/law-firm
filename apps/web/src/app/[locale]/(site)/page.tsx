@@ -6,7 +6,7 @@
  * a gold two-bar label above it and small uppercase links instead of a row of buttons.
  * Every string still comes from the same message keys the boxed version used.
  */
-import { getImageProps } from 'next/image';
+import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { LawyerCard, NewsCard, ServiceCard } from '@/components/ui/card';
@@ -54,36 +54,45 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   return (
     <>
       {/* ── Hero ─────────────────────────────────────────────────────────
-          Two columns from xl up: the text keeps the page gutter, the portrait runs to the
-          right edge of the 1560px frame with no padding of its own. Below xl they stack. */}
-      <section className="border-b border-border-subtle bg-bg-surface">
-        <div className="mx-auto grid w-full max-w-[1560px] items-center xl:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
-          <div className="flex flex-col gap-6 px-5 pb-12 pt-10 md:px-10 md:pb-16 md:pt-16 xl:py-24 xl:pl-16 xl:pr-20">
-            <p className="eyebrow text-text-accent">
+          The opening screen of the pinned globe scene (components/world): the copy on the left —
+          at the foot of the screen on a phone — the firm's seal top right, the Earth between them.
+          Scrolling fades all of this out and the scene zooms in to Mongolia. The site header
+          floats over the top of it (ui/nav-header.tsx). */}
+      <WorldScroll>
+        <div aria-hidden="true" className="world-scrim absolute inset-0" />
+        <div className="relative mx-auto flex h-full w-full max-w-[1560px] flex-col justify-end px-5 pb-12 pt-20 md:px-10 md:pb-16 lg:justify-center lg:pb-0 xl:px-16 xl:pt-[76px]">
+          <Image
+            src="/brand/seal-light.webp"
+            alt={t('hero.imageAlt')}
+            width={640}
+            height={640}
+            priority
+            sizes="(min-width: 1024px) 190px, (min-width: 768px) 128px, 84px"
+            className="absolute right-5 top-20 h-auto w-[84px] opacity-90 md:right-10 md:top-24 md:w-[128px] lg:w-[clamp(140px,13vw,190px)] xl:right-16 xl:top-[104px]"
+          />
+          <div className="flex max-w-[620px] flex-col gap-5 lg:gap-6">
+            <p className="eyebrow text-accent-default">
               <span className="md:hidden">{t('hero.overlineShort')}</span>
               <span className="hidden md:inline">{t('hero.overline')}</span>
             </p>
-            <h1 className="text-display max-w-[15ch] text-text-brand">{t('hero.title')}</h1>
-            <p className="text-lede max-w-[52ch] text-text-secondary">
+            <h1 className="text-display max-w-[15ch] text-text-on-inverse">{t('hero.title')}</h1>
+            <p className="text-lede max-w-[52ch] text-text-on-inverse-muted">
               <span className="md:hidden">{t('hero.leadShort')}</span>
               <span className="hidden md:inline">{t('hero.lead')}</span>
             </p>
             <div className="mt-2 flex flex-col items-start gap-4 md:flex-row md:items-center md:gap-8">
-              <Button asChild size="lg" className="w-full rounded-none md:w-auto">
+              <Button asChild size="lg" className="w-full rounded-none bg-accent-default text-text-on-accent hover:bg-accent-hover md:w-auto">
                 <Link href="/contact">{t('hero.primaryCta')}</Link>
               </Button>
-              <Link href="/services" className="micro-link focus-ring text-text-brand hover:text-text-accent">
+              <Link href="/services" className="micro-link focus-ring text-text-on-inverse hover:text-accent-default">
                 {t('hero.secondaryCta')}
                 <ArrowRightIcon size={12} />
               </Link>
             </div>
           </div>
-          <HeroPortrait alt={t('hero.imageAlt')} />
+          <span aria-hidden="true" className="world-hint absolute bottom-8 left-1/2 hidden lg:block" />
         </div>
-      </section>
-
-      {/* ── Globe ─ pinned while the page scrolls: space → Asia → Mongolia. No copy. ── */}
-      <WorldScroll />
+      </WorldScroll>
 
       {/* ── Services ─────────────────────────────────────────────────── */}
       <section className="bg-bg-page">
@@ -250,47 +259,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
     </>
-  );
-}
-
-/**
- * The lawyer in the hero. Two crops of one photo: 4:5 beside the text from `xl` up, where the
- * layout turns two-column, and the square crop below that — 4:5 across a phone screen would push
- * the call to action out of the first screenful.
- *
- * `<picture>` rather than two `<Image>`s toggled with `hidden`: a display:none image is still
- * downloaded, so the phone would pay for both files. `getImageProps` keeps the optimizer (AVIF/WebP,
- * the srcset per DPR) behind that `<picture>`; what it cannot emit is the `<link rel=preload>` the
- * `<Image>` component adds, so `priority` here means eager + fetchpriority=high on the element.
- *
- * Both boxes are sized in CSS and both files carry their intrinsic size, so nothing reflows when
- * the image lands.
- */
-const PORTRAIT = {
-  /** The layout breakpoint, not a guess about devices: below `xl` the image sits under the text. */
-  twoColumn: '(min-width: 1280px)',
-  tall: { src: '/brand/hero-4x5.jpg', width: 1086, height: 1357 },
-  square: { src: '/brand/hero-1x1.jpg', width: 1086, height: 1086 },
-};
-
-function HeroPortrait({ alt }: { alt: string }) {
-  // `priority` only takes the element off lazy loading here; getImageProps leaves fetchPriority to
-  // the caller, so the LCP hint is passed by hand.
-  const eager = { alt, priority: true, fetchPriority: 'high' } as const;
-  const tall = getImageProps({ ...PORTRAIT.tall, ...eager, sizes: '520px' });
-  const { props: square } = getImageProps({ ...PORTRAIT.square, ...eager, sizes: '(min-width: 768px) 560px, 100vw' });
-  return (
-    // Full-bleed square on a phone; capped and centred on a tablet, where an edge-to-edge square
-    // would be 768px tall; the 4:5 crop at the right edge of the row once the layout splits in two.
-    <picture className="mx-auto block aspect-square w-full md:max-w-[560px] xl:aspect-[4/5] xl:mx-0 xl:w-[520px] xl:max-w-none">
-      <source media={PORTRAIT.twoColumn} srcSet={tall.props.srcSet} sizes="520px" />
-      <img
-        {...square}
-        // Spread already carries it; named again so jsx-a11y can see an alt on the element.
-        alt={alt}
-        className="h-full w-full object-cover"
-      />
-    </picture>
   );
 }
 
