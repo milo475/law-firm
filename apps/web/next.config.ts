@@ -68,6 +68,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: SECURITY_HEADERS },
+      // Globe textures (public/world): ~3MB of imagery that never changes under the same name.
+      { source: '/world/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
       // Signed-in surfaces should never sit in a shared cache — in every language prefix.
       ...['/portal/:path*', '/admin/:path*', '/:locale(en|zh)/portal/:path*', '/:locale(en|zh)/admin/:path*'].map((source) => ({
         source,

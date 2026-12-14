@@ -365,3 +365,34 @@
    page's scroll width and gives it a horizontal scrollbar. Pinning left removes that side effect;
    the element stays clipped and invisible either way. */
 .sr-only { left: 0; }
+
+/* ── Globe band (components/world) ─────────────────────────────────────
+   The canvas three.js creates, and the pin it positions over Ulaanbaatar each frame. */
+.world-host canvas.space { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.world-labels .geo-pin { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+.world-labels .geo-pin .dot {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: var(--gold-500);
+  box-shadow: 0 0 0 3px rgb(201 162 39 / 0.28), 0 0 20px 4px rgb(201 162 39 / 0.85);
+  transform: scale(var(--k, 1));
+}
+.world-labels .geo-pin .ring {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(226 196 96 / 0.9);
+  animation: world-pin-ring 2.4s ease-out infinite;
+}
+@keyframes world-pin-ring {
+  0% { transform: scale(0.35); opacity: 0.95; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-labels .geo-pin .ring { animation: none; opacity: 0; }
+}

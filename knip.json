@@ -11,7 +11,7 @@
         "e2e/**/*.ts",
         "scripts/*.mjs"
       ],
-      "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs"],
+      "project": ["src/**/*.{ts,tsx,js}", "scripts/**/*.mjs"],
       "ignoreDependencies": ["eslint-config-next", "tailwindcss"]
     },
     "packages/shared": {

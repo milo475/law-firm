@@ -11,6 +11,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { LawyerCard, NewsCard, ServiceCard } from '@/components/ui/card';
 import { OriginalLanguageNote, TestimonialCard } from '@/components/ui/testimonial-card';
+import { WorldScroll } from '@/components/world/world-scroll';
 import { ArrowRightIcon } from '@/components/icons';
 import { SERVICES } from '@/content/services';
 import { Link } from '@/i18n/navigation';
@@ -81,6 +82,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
+      {/* ── Globe ─ pinned while the page scrolls: space → Asia → Mongolia. No copy. ── */}
+      <WorldScroll />
+
       {/* ── Services ─────────────────────────────────────────────────── */}
       <section className="bg-bg-page">
         <div className="shell band flex flex-col gap-10 md:gap-14">
@@ -115,8 +119,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               // `min-w-0` lets the cell shrink below its longest word; without it a value like
               // "Нууцлал" pushes the whole page sideways on a narrow phone.
               <li key={a.label} className="flex min-w-0 flex-col gap-2 border-t border-border-inverse pt-5 lg:pt-7">
-                {/* Plain template string: twMerge reads `text-display-sm` as a colour utility and drops it. */}
-                <p className="text-display-sm hyphens-auto break-words text-accent-default max-sm:text-[clamp(20px,6vw,30px)] max-sm:leading-tight">
+                {/* Sized to the longest value, not to the shortest: these cells hold anything from
+                    "6" to "Confidentiality", and a four-column cell is ~255px wide at 1440. The
+                    display sizes would push that word past the column and hyphenate it mid-word. */}
+                <p className="font-serif text-[clamp(20px,2.4vw,30px)] font-semibold leading-[1.15] tracking-[-0.01em] hyphens-auto break-words text-accent-default">
                   {a.value}
                 </p>
                 <p className="text-body-medium text-text-on-inverse">{a.label}</p>
